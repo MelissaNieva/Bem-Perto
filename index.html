@@ -22,7 +22,6 @@ html
 </head>
 <body class="min-h-screen flex flex-col justify-between max-w-md mx-auto bg-slate-50 shadow-xl">
 
-  <!-- TOPO -->
   <header class="p-5 bg-white border-b-2 border-slate-200 flex items-center justify-between sticky top-0 z-10">
     <div>
       <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Bem Perto</h1>
@@ -33,11 +32,9 @@ html
     </button>
   </header>
 
-  <!-- CONTEÚDO PRINCIPAL -->
   <main id="app" class="p-5 flex-1 flex flex-col gap-4 pb-28">
   </main>
 
-  <!-- BOTÃO FIXO DE EMERGÊNCIA -->
   <div class="fixed bottom-0 left-0 right-0 max-w-md mx-auto p-4 bg-white border-t-2 border-slate-200 z-20">
     <button onclick="abrirEmergencia()" class="w-full bg-red-700 hover:bg-red-800 text-white font-extrabold text-xl py-4 px-6 rounded-2xl shadow-lg flex items-center justify-center gap-3 btn-press">
       🚨 PRECISO DE AJUDA URGENTE
@@ -60,7 +57,7 @@ html
       ]
     };
 
-    let textoParaLer = "Bem Perto. Escolha uma das opções na tela: Meus Remédios, Falar com Confiança, Pedir Ajuda ou Verificar Mensagem.";
+    let textoParaLer = "Bem Perto. Escolha uma das opções na tela.";
     let timerEmergencia = null;
 
     function salvar() {
@@ -74,8 +71,6 @@ html
         fala.lang = 'pt-BR';
         fala.rate = 0.95;
         window.speechSynthesis.speak(fala);
-      } else {
-        alert(textoParaLer);
       }
     }
 
@@ -195,5 +190,99 @@ html
     function abrirEscudo() {
       document.getElementById('subtitulo').innerText = "Verificar Mensagem";
       textoParaLer = "Verificar Mensagem. Cole aqui o texto suspeito ou toque no botão roxo para pedir ajuda antes de clicar em qualquer link.";
-      document.getElementById('app').innerHTML = `
-        ${botaoVoltar()}
+      const box = document.getElementById('app');
+      box.innerHTML = botaoVoltar();
+      const card = document.createElement('div');
+      card.className = "bg-purple-50 border-2 border-purple-600 rounded-2xl p-5 flex flex-col gap-4";
+      card.innerHTML = `
+Use o código com cuidado.
+Recebeu uma mensagem estranha, cobrança ou link? Não clique nem faça Pix antes de conferir.
+🛡️ Enviar para ${config.familiarNome} conferir
+
+`;
+box.appendChild(card);
+const ta = document.createElement('textarea');
+ta.id = 'textoSuspeito';
+ta.rows = 4;
+ta.placeholder = 'Cole aqui a mensagem (opcional)...';
+ta.className = 'w-full p-4 text-lg border-2 border-purple-300 rounded-xl bg-white';
+document.getElementById('areaTextoEscudo').appendChild(ta);
+}
+function enviarParaConferir() {
+const el = document.getElementById('textoSuspeito');
+const txt = (el && el.value) ? el.value : "Recebi uma mensagem ou ligação suspeita e quero confirmar se é golpe.";
+const mensagem = "🛡️ AJUDA PARA CONFERIR MENSAGEM (Bem Perto)\n\nPode ver se isso é seguro para mim?\n"" + txt + """;
+window.open("wa.me" + config.familiarTelefone + "?text=" + encodeURIComponent(mensagem), '_blank');
+}
+function abrirEmergencia() {
+let segundos = 5;
+document.getElementById('subtitulo').innerText = "ACIONANDO EMERGÊNCIA";
+textoParaLer = "Atenção. Acionando contato de emergência em 5 segundos. Toque em cancelar se foi sem querer.";
+document.getElementById('app').innerHTML = `
+
+🚨
+Chamando ${config.familiarNome}
+Ligando automaticamente em ${segundos} segundos...
+📞 LIGAR AGORA
+💬 Mandar Alerta no WhatsApp
+✖️ CANCELAR (Foi sem querer)
+
+`;
+timerEmergencia = setInterval(() => {
+segundos--;
+const el = document.getElementById('contador');
+if (el) el.innerText = segundos;
+if (segundos <= 0) {
+clearInterval(timerEmergencia);
+window.location.href = "tel:+" + config.familiarTelefone;
+}
+}, 1000);
+}
+function enviarAlertaWhatsApp() {
+const msg = "🚨 EMERGÊNCIA - BEM PERTO\n\nPreciso de ajuda urgente agora! Por favor, me ligue imediatamente.";
+window.open("wa.me" + config.familiarTelefone + "?text=" + encodeURIComponent(msg), '_blank');
+}
+function abrirConfiguracoes() {
+document.getElementById('subtitulo').innerText = "Configuração Rápida";
+const box = document.getElementById('app');
+box.innerHTML = botaoVoltar();
+const card = document.createElement('div');
+card.className = "bg-white border-2 border-slate-300 rounded-2xl p-5 flex flex-col gap-4";
+card.innerHTML = <div class="text-lg font-bold">Nome do Familiar Principal:</div> <div id="campoNome"></div> <div class="text-lg font-bold">WhatsApp/Telefone (com 55 e DDD):</div> <div id="campoTel"></div> <button onclick="salvarConfig()" class="bg-sky-700 text-white font-bold text-xl py-4 rounded-xl btn-press">💾 Salvar Alterações</button>;
+box.appendChild(card);
+const inNome = document.createElement('input');
+inNome.id = 'cfgNome';
+inNome.type = 'text';
+inNome.value = config.familiarNome;
+inNome.className = 'w-full p-3 border-2 rounded-xl text-lg';
+document.getElementById('campoNome').appendChild(inNome);
+const inTel = document.createElement('input');
+inTel.id = 'cfgTel';
+inTel.type = 'tel';
+inTel.value = config.familiarTelefone;
+inTel.placeholder = '5521999999999';
+inTel.className = 'w-full p-3 border-2 rounded-xl text-lg';
+document.getElementById('campoTel').appendChild(inTel);
+}
+function salvarConfig() {
+config.familiarNome = document.getElementById('cfgNome').value;
+config.familiarTelefone = document.getElementById('cfgTel').value.replace(/\D/g, '');
+config.contatos[0].nome = config.familiarNome;
+config.contatos[0].tel = config.familiarTelefone;
+salvar();
+alert("Configurações salvas com sucesso!");
+irInicio();
+}
+irInicio();
+
+
+
+### Agora, como publicar na Vercel (2 minutos):
+1. Abra uma nova aba no navegador e acesse **[vercel.com](https://vercel.com)**.
+2. Clique em **Sign Up** -> **Continue with GitHub**.
+3. Clique em **Add New...** -> **Project**, localize o repositório **`Bem-Perto`** e clique em **Import**.
+4. Na tela seguinte, clique direto no botão azul **Deploy** e aguarde 30 segundos até aparecer a tela de parabéns com o link do seu app!
+
+<FollowUp>
+Conseguiu atualizar o **`index.html`** e clicar em **Deploy** na **Vercel**? Me mande o link ou um print se aparecer qualquer dúvida!
+</FollowUp>
