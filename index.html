@@ -1,0 +1,199 @@
+html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#F8FAFC" />
+  <title>Bem Perto</title>
+  <link rel="manifest" href="/manifest.json" />
+  <script src="https://tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-press:active {
+      transform: scale(0.98);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between max-w-md mx-auto bg-slate-50 shadow-xl">
+
+  <!-- TOPO -->
+  <header class="p-5 bg-white border-b-2 border-slate-200 flex items-center justify-between sticky top-0 z-10">
+    <div>
+      <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Bem Perto</h1>
+      <p id="subtitulo" class="text-base text-slate-600 font-medium">Como posso te ajudar hoje?</p>
+    </div>
+    <button onclick="lerTela()" aria-label="Ouvir instruções" class="bg-slate-100 border-2 border-slate-300 px-3 py-2 rounded-xl font-bold text-slate-800 text-base flex items-center gap-1 btn-press">
+      🔊 Ouvir
+    </button>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main id="app" class="p-5 flex-1 flex flex-col gap-4 pb-28">
+  </main>
+
+  <!-- BOTÃO FIXO DE EMERGÊNCIA -->
+  <div class="fixed bottom-0 left-0 right-0 max-w-md mx-auto p-4 bg-white border-t-2 border-slate-200 z-20">
+    <button onclick="abrirEmergencia()" class="w-full bg-red-700 hover:bg-red-800 text-white font-extrabold text-xl py-4 px-6 rounded-2xl shadow-lg flex items-center justify-center gap-3 btn-press">
+      🚨 PRECISO DE AJUDA URGENTE
+    </button>
+  </div>
+
+  <script>
+    const config = JSON.parse(localStorage.getItem('bemPertoConfig')) || {
+      nomeIdoso: "Dona Maria",
+      familiarNome: "Ana (Filha)",
+      familiarTelefone: "5521999999999",
+      remedios: [
+        { id: 1, nome: "Losartana 50mg", horario: "08:00", detalhe: "1 comprimido branco (Pressão)", tomado: false },
+        { id: 2, nome: "Vitamina D", horario: "12:30", detalhe: "1 cápsula após o almoço", tomado: false }
+      ],
+      contatos: [
+        { nome: "Ana (Filha)", relacao: "Contato Principal", tel: "5521999999999" },
+        { nome: "Carlos (Filho)", relacao: "Família", tel: "5521988888888" },
+        { nome: "Dr. Roberto", relacao: "Médico", tel: "5521977777777" }
+      ]
+    };
+
+    let textoParaLer = "Bem Perto. Escolha uma das opções na tela: Meus Remédios, Falar com Confiança, Pedir Ajuda ou Verificar Mensagem.";
+    let timerEmergencia = null;
+
+    function salvar() {
+      localStorage.setItem('bemPertoConfig', JSON.stringify(config));
+    }
+
+    function lerTela() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const fala = new SpeechSynthesisUtterance(textoParaLer);
+        fala.lang = 'pt-BR';
+        fala.rate = 0.95;
+        window.speechSynthesis.speak(fala);
+      } else {
+        alert(textoParaLer);
+      }
+    }
+
+    function irInicio() {
+      clearInterval(timerEmergencia);
+      document.getElementById('subtitulo').innerText = "Como posso te ajudar hoje?";
+      textoParaLer = "Tela inicial do Bem Perto. Toque em Meus Remédios, Falar com Confiança, Pedir Ajuda ou Verificar Mensagem.";
+      document.getElementById('app').innerHTML = `
+        <button onclick="abrirRemedios()" class="w-full text-left bg-sky-50 border-2 border-sky-600 rounded-2xl p-5 shadow-sm flex items-center gap-4 btn-press">
+          <span class="text-4xl bg-sky-600 text-white p-3 rounded-xl">💊</span>
+          <div>
+            <div class="text-2xl font-extrabold text-slate-900">Meus Remédios</div>
+            <div class="text-lg text-slate-700">Ver horários e confirmar dose</div>
+          </div>
+        </button>
+
+        <button onclick="abrirContatos()" class="w-full text-left bg-emerald-50 border-2 border-emerald-600 rounded-2xl p-5 shadow-sm flex items-center gap-4 btn-press">
+          <span class="text-4xl bg-emerald-600 text-white p-3 rounded-xl">📞</span>
+          <div>
+            <div class="text-2xl font-extrabold text-slate-900">Falar com Confiança</div>
+            <div class="text-lg text-slate-700">Ligar ou mandar WhatsApp</div>
+          </div>
+        </button>
+
+        <button onclick="abrirAjuda()" class="w-full text-left bg-amber-50 border-2 border-amber-600 rounded-2xl p-5 shadow-sm flex items-center gap-4 btn-press">
+          <span class="text-4xl bg-amber-600 text-white p-3 rounded-xl">🤝</span>
+          <div>
+            <div class="text-2xl font-extrabold text-slate-900">Pedir Ajuda</div>
+            <div class="text-lg text-slate-700">Comida, carro ou contas</div>
+          </div>
+        </button>
+
+        <button onclick="abrirEscudo()" class="w-full text-left bg-purple-50 border-2 border-purple-600 rounded-2xl p-5 shadow-sm flex items-center gap-4 btn-press">
+          <span class="text-4xl bg-purple-600 text-white p-3 rounded-xl">🛡️</span>
+          <div>
+            <div class="text-2xl font-extrabold text-slate-900">Verificar Mensagem</div>
+            <div class="text-lg text-slate-700">Conferir se algo é seguro</div>
+          </div>
+        </button>
+
+        <button onclick="abrirConfiguracoes()" class="mt-2 text-center text-slate-500 underline text-base py-2">
+          ⚙️ Configurar telefone do familiar
+        </button>
+      `;
+    }
+
+    function botaoVoltar() {
+      return `<button onclick="irInicio()" class="w-full bg-slate-200 text-slate-900 font-bold text-xl py-3 px-4 rounded-xl mb-2 flex items-center justify-center gap-2 btn-press">⬅️ Voltar ao Início</button>`;
+    }
+
+    function abrirRemedios() {
+      document.getElementById('subtitulo').innerText = "Meus Remédios de Hoje";
+      textoParaLer = "Meus Remédios. Toque no botão verde Já Tomei após tomar seu medicamento.";
+      let html = botaoVoltar();
+      config.remedios.forEach((rem, index) => {
+        html += `
+          <div class="bg-sky-50 border-2 border-sky-600 rounded-2xl p-5 flex flex-col gap-3">
+            <div class="flex justify-between items-center">
+              <span class="text-xl font-extrabold bg-sky-700 text-white px-3 py-1 rounded-lg">⏰ ${rem.horario}</span>
+              <span class="text-base font-bold ${rem.tomado ? 'text-emerald-700' : 'text-amber-700'}">${rem.tomado ? '✅ Tomado' : '⏳ Pendente'}</span>
+            </div>
+            <div class="text-2xl font-extrabold text-slate-900">${rem.nome}</div>
+            <div class="text-lg text-slate-700">${rem.detalhe}</div>
+            <button onclick="confirmarRemedio(${index})" class="w-full py-4 rounded-xl font-extrabold text-xl text-white btn-press ${rem.tomado ? 'bg-slate-500' : 'bg-emerald-600'}">
+              ${rem.tomado ? 'Desmarcar' : '✅ JÁ TOMEI'}
+            </button>
+          </div>
+        `;
+      });
+      document.getElementById('app').innerHTML = html;
+    }
+
+    function confirmarRemedio(index) {
+      config.remedios[index].tomado = !config.remedios[index].tomado;
+      salvar();
+      abrirRemedios();
+    }
+
+    function abrirContatos() {
+      document.getElementById('subtitulo').innerText = "Pessoas de Confiança";
+      textoParaLer = "Falar com Confiança. Escolha quem você quer ligar ou enviar mensagem.";
+      let html = botaoVoltar();
+      config.contatos.forEach(c => {
+        html += `
+          <div class="bg-emerald-50 border-2 border-emerald-600 rounded-2xl p-5 flex flex-col gap-3">
+            <div>
+              <div class="text-2xl font-extrabold text-slate-900">${c.nome}</div>
+              <div class="text-lg text-slate-600">${c.relacao}</div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <a href="tel:+${c.tel}" class="bg-slate-800 text-white text-center font-bold text-xl py-4 rounded-xl btn-press">📞 Ligar</a>
+              <a href="https://wa.me{c.tel}?text=${encodeURIComponent('Olá! Estou falando pelo aplicativo Bem Perto.')}" target="_blank" class="bg-emerald-600 text-white text-center font-bold text-xl py-4 rounded-xl btn-press">💬 WhatsApp</a>
+            </div>
+          </div>
+        `;
+      });
+      document.getElementById('app').innerHTML = html;
+    }
+
+    function abrirAjuda() {
+      document.getElementById('subtitulo').innerText = "Pedir Ajuda com Tarefas";
+      textoParaLer = "Pedir Ajuda. Escolha o que você precisa e enviaremos uma mensagem pronta para seu familiar.";
+      const tarefas = [
+        { titulo: "🍽️ Quero pedir comida", msg: "Olá! Gostaria de ajuda para pedir uma refeição hoje." },
+        { titulo: "🚗 Preciso de um carro", msg: "Olá! Preciso chamar um carro de aplicativo para sair." },
+        { titulo: "📄 Ajuda com uma conta", msg: "Olá! Pode me ajudar a conferir ou pagar uma conta?" },
+        { titulo: "🛒 Preciso de mercado/farmácia", msg: "Olá! Estou precisando comprar alguns itens de mercado ou farmácia." }
+      ];
+      let html = botaoVoltar() + `<p class="text-lg text-slate-700 font-medium">Toque no que você precisa para avisar <strong>${config.familiarNome}</strong>:</p>`;
+      tarefas.forEach(t => {
+        const link = `https://wa.me{config.familiarTelefone}?text=${encodeURIComponent(t.msg)}`;
+        html += `<a href="${link}" target="_blank" class="w-full block bg-amber-50 border-2 border-amber-600 text-slate-900 font-extrabold text-xl p-5 rounded-2xl shadow-sm btn-press">${t.titulo}</a>`;
+      });
+      document.getElementById('app').innerHTML = html;
+    }
+
+    function abrirEscudo() {
+      document.getElementById('subtitulo').innerText = "Verificar Mensagem";
+      textoParaLer = "Verificar Mensagem. Cole aqui o texto suspeito ou toque no botão roxo para pedir ajuda antes de clicar em qualquer link.";
+      document.getElementById('app').innerHTML = `
+        ${botaoVoltar()}
